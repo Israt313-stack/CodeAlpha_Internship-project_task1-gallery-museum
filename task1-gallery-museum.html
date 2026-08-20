@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Archive — Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131110;
+    --bg-panel:#1c1917;
+    --gold:#c9a227;
+    --gold-soft:#e4c766;
+    --ink:#f2ede4;
+    --ink-dim:#a89f8f;
+    --line:#33302b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(201,162,39,0.10), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  header{ padding:64px 6vw 32px; text-align:center; border-bottom:1px solid var(--line); }
+  .eyebrow{ letter-spacing:0.35em; text-transform:uppercase; font-size:11px; color:var(--gold); margin-bottom:18px; }
+  h1{ font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(36px,6vw,64px); letter-spacing:-0.01em; }
+  h1 em{ font-style:italic; color:var(--gold-soft); font-weight:500;}
+  .sub{ margin-top:14px; color:var(--ink-dim); font-weight:300; font-size:15px; max-width:520px; margin-left:auto;margin-right:auto; }
+
+  .filters{ display:flex; justify-content:center; gap:10px; flex-wrap:wrap; padding:28px 6vw; }
+  .chip{
+    border:1px solid var(--line); background:transparent; color:var(--ink-dim);
+    padding:8px 18px; font-family:'Inter',sans-serif; font-size:13px; letter-spacing:0.04em;
+    cursor:pointer; border-radius:2px; transition:all .25s ease;
+  }
+  .chip:hover{ border-color:var(--gold); color:var(--gold-soft); }
+  .chip.active{ background:var(--gold); border-color:var(--gold); color:#161310; font-weight:500;}
+
+  .gallery{ column-count:4; column-gap:18px; padding:10px 6vw 80px; }
+  @media(max-width:1100px){ .gallery{column-count:3;} }
+  @media(max-width:760px){ .gallery{column-count:2;} }
+  @media(max-width:480px){ .gallery{column-count:1;} }
+
+  figure{
+    break-inside:avoid; margin:0 0 18px; position:relative; overflow:hidden;
+    background:var(--bg-panel); border:1px solid var(--line); cursor:pointer;
+  }
+  figure img{
+    width:100%; display:block; transform:scale(1);
+    transition:transform .6s cubic-bezier(.2,.8,.2,1), filter .5s ease;
+  }
+  figure:hover img{ transform:scale(1.06); }
+  figcaption{
+    position:absolute; inset:auto 0 0 0; padding:16px 16px 14px;
+    background:linear-gradient(0deg, rgba(0,0,0,.85), transparent);
+    transform:translateY(12px); opacity:0; transition:all .35s ease;
+  }
+  figure:hover figcaption{ transform:translateY(0); opacity:1; }
+  figcaption .num{ color:var(--gold-soft); font-size:11px; letter-spacing:.15em; }
+  figcaption .title{ font-family:'Playfair Display',serif; font-size:16px; margin-top:4px;}
+
+  .lightbox{
+    position:fixed; inset:0; background:rgba(10,9,8,.96); display:none;
+    align-items:center; justify-content:center; z-index:100; flex-direction:column;
+    backdrop-filter:blur(6px);
+  }
+  .lightbox.open{ display:flex; }
+  .lb-frame{ max-width:min(86vw,900px); max-height:70vh; display:flex; align-items:center; justify-content:center; }
+  .lightbox img{
+    max-width:100%; max-height:70vh; object-fit:contain; border:1px solid var(--line);
+    animation:fadein .35s ease;
+  }
+  .lightbox img.zoomed{ max-width:none; max-height:none; width:auto; cursor:zoom-out; transform:scale(1.5); transition:transform .3s ease; }
+  .lightbox img{ cursor:zoom-in; }
+  @keyframes fadein{ from{opacity:0; transform:scale(.97);} to{opacity:1; transform:scale(1);} }
+  .lb-caption{ margin-top:22px; text-align:center; }
+  .lb-caption .title{ font-family:'Playfair Display',serif; font-size:22px; }
+  .lb-caption .meta{ color:var(--ink-dim); font-size:13px; margin-top:6px; letter-spacing:.05em;}
+
+  .lb-close{
+    position:absolute; top:28px; right:5vw; background:none; border:1px solid var(--line); color:var(--ink);
+    width:42px; height:42px; border-radius:50%; cursor:pointer; font-size:18px; transition:all .25s ease;
+  }
+  .lb-close:hover{ border-color:var(--gold); color:var(--gold-soft); transform:rotate(90deg); }
+  .lb-nav{
+    position:absolute; top:50%; transform:translateY(-50%); background:none; border:1px solid var(--line);
+    color:var(--ink); width:48px; height:48px; border-radius:50%; cursor:pointer; font-size:20px; transition:all .25s ease;
+  }
+  .lb-nav:hover{ border-color:var(--gold); background:var(--gold); color:#161310; }
+  .lb-prev{ left:4vw; } .lb-next{ right:4vw; }
+  @media(max-width:640px){ .lb-nav{ width:38px; height:38px; } .lb-prev{ left:2vw;} .lb-next{ right:2vw;} }
+
+  .lb-toolbar{ position:absolute; top:28px; left:5vw; display:flex; gap:10px; align-items:center; }
+  .lb-tool{
+    background:none; border:1px solid var(--line); color:var(--ink); padding:8px 16px; border-radius:20px;
+    font-size:12px; letter-spacing:.04em; cursor:pointer; transition:all .2s ease; font-family:'Inter',sans-serif; text-decoration:none;
+  }
+  .lb-tool:hover{ border-color:var(--gold); color:var(--gold-soft); }
+  .lb-tool.on{ background:var(--gold); border-color:var(--gold); color:#161310; }
+  .lb-counter{ color:var(--ink-dim); font-size:12px; letter-spacing:.08em; }
+
+  footer{ text-align:center; padding:26px; color:var(--ink-dim); font-size:12px; border-top:1px solid var(--line); letter-spacing:.05em;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Permanent Collection · No. 004</div>
+  <h1>The <em>Archive</em></h1>
+  <p class="sub">A quiet room of found light and formal study. Click any plate to enter the viewing frame.</p>
+</header>
+
+<div class="filters" id="filters">
+  <button class="chip active" data-cat="all">All Works</button>
+  <button class="chip" data-cat="nature">Nature</button>
+  <button class="chip" data-cat="architecture">Architecture</button>
+  <button class="chip" data-cat="portrait">Portrait</button>
+  <button class="chip" data-cat="still">Still Life</button>
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lb-toolbar">
+    <span class="lb-counter" id="lbCounter">1 / 12</span>
+    <button class="lb-tool" id="lbSlideshow">▶ Slideshow</button>
+    <a class="lb-tool" id="lbDownload" download>⬇ Save</a>
+  </div>
+  <button class="lb-close" id="lbClose">&#10005;</button>
+  <button class="lb-nav lb-prev" id="lbPrev">&#8249;</button>
+  <div class="lb-frame"><img id="lbImg" src="" alt=""></div>
+  <button class="lb-nav lb-next" id="lbNext">&#8250;</button>
+  <div class="lb-caption">
+    <div class="title" id="lbTitle"></div>
+    <div class="meta" id="lbMeta"></div>
+  </div>
+</div>
+
+<footer>The Archive — Est. digital, curated with restraint.</footer>
+
+<script>
+// --- Self-contained generated artwork (no external image requests, works offline) ---
+function makeArt(seed, label, w=700, h=900){
+  // deterministic pseudo-random from seed
+  function rand(n){ const x = Math.sin(seed*99 + n*13.7) * 10000; return x - Math.floor(x); }
+  const hue1 = Math.floor(rand(1)*360);
+  const hue2 = (hue1 + 40 + Math.floor(rand(2)*60)) % 360;
+  const c1 = `hsl(${hue1} 35% 18%)`;
+  const c2 = `hsl(${hue2} 30% 10%)`;
+  const c3 = `hsl(${hue1} 45% 32%)`;
+  let shapes = '';
+  const shapeCount = 3 + Math.floor(rand(3)*3);
+  for(let i=0;i<shapeCount;i++){
+    const cx = rand(10+i)*w, cy = rand(20+i)*h, r = 40+rand(30+i)*160;
+    const op = 0.08 + rand(40+i)*0.16;
+    shapes += `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${r.toFixed(0)}" fill="hsl(${hue1} 40% 60%)" opacity="${op.toFixed(2)}"/>`;
+  }
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <defs>
+      <linearGradient id="g${seed}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+      <filter id="grain${seed}"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    </defs>
+    <rect width="${w}" height="${h}" fill="url(#g${seed})"/>
+    ${shapes}
+    <rect width="${w}" height="${h}" fill="white" opacity="0.03" filter="url(#grain${seed})"/>
+    <line x1="0" y1="${h*0.62}" x2="${w}" y2="${h*0.62}" stroke="${c3}" stroke-width="1" opacity="0.35"/>
+    <text x="50%" y="90%" text-anchor="middle" font-family="Georgia, serif" font-size="${Math.max(18,w*0.045)}" fill="hsl(45 60% 78%)" opacity="0.85" letter-spacing="2">${label}</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const works = [
+  {title:"Ridge Line", cat:"nature", n:"01"},
+  {title:"Concrete Study", cat:"architecture", n:"02"},
+  {title:"Portrait in Grey", cat:"portrait", n:"03"},
+  {title:"Still, Table", cat:"still", n:"04"},
+  {title:"Forest Floor", cat:"nature", n:"05"},
+  {title:"Facade No.3", cat:"architecture", n:"06"},
+  {title:"Quiet Gaze", cat:"portrait", n:"07"},
+  {title:"Vessel & Light", cat:"still", n:"08"},
+  {title:"Coastal Study", cat:"nature", n:"09"},
+  {title:"Stairwell", cat:"architecture", n:"10"},
+  {title:"Field Portrait", cat:"portrait", n:"11"},
+  {title:"Morning Ridge", cat:"nature", n:"12"},
+].map((w,i)=> ({...w, src: makeArt(i+1, w.title)}));
+
+const galleryEl = document.getElementById('gallery');
+let filtered = works.slice();
+
+function render(list){
+  galleryEl.innerHTML = list.map((w,i)=>`
+    <figure data-idx="${i}">
+      <img loading="lazy" src="${w.src}" alt="${w.title}">
+      <figcaption>
+        <div class="num">Plate ${w.n}</div>
+        <div class="title">${w.title}</div>
+      </figcaption>
+    </figure>`).join('');
+  document.querySelectorAll('figure').forEach(f=>{
+    f.addEventListener('click', ()=> openLB(parseInt(f.dataset.idx)));
+  });
+}
+render(filtered);
+
+document.getElementById('filters').addEventListener('click', e=>{
+  if(e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  e.target.classList.add('active');
+  const cat = e.target.dataset.cat;
+  filtered = cat === 'all' ? works.slice() : works.filter(w=>w.cat===cat);
+  render(filtered);
+});
+
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbTitle = document.getElementById('lbTitle');
+const lbMeta = document.getElementById('lbMeta');
+let curIdx = 0;
+let slideshowTimer = null;
+
+function openLB(i){ curIdx = i; updateLB(); lb.classList.add('open'); }
+function updateLB(){
+  const w = filtered[curIdx];
+  lbImg.src = w.src;
+  lbImg.classList.remove('zoomed');
+  lbTitle.textContent = w.title;
+  lbMeta.textContent = `Plate ${w.n} — ${w.cat.charAt(0).toUpperCase()+w.cat.slice(1)}`;
+  document.getElementById('lbCounter').textContent = `${curIdx+1} / ${filtered.length}`;
+  const dl = document.getElementById('lbDownload');
+  dl.href = w.src; dl.setAttribute('download', w.title.replace(/\s+/g,'_')+'.svg');
+}
+function stopSlideshow(){
+  clearInterval(slideshowTimer); slideshowTimer = null;
+  document.getElementById('lbSlideshow').textContent = '▶ Slideshow';
+  document.getElementById('lbSlideshow').classList.remove('on');
+}
+document.getElementById('lbSlideshow').onclick = ()=>{
+  if(slideshowTimer){ stopSlideshow(); return; }
+  document.getElementById('lbSlideshow').textContent = '⏸ Stop';
+  document.getElementById('lbSlideshow').classList.add('on');
+  slideshowTimer = setInterval(()=>{ curIdx=(curIdx+1)%filtered.length; updateLB(); }, 2200);
+};
+lbImg.addEventListener('click', ()=> lbImg.classList.toggle('zoomed'));
+document.getElementById('lbClose').onclick = ()=>{ lb.classList.remove('open'); stopSlideshow(); };
+document.getElementById('lbPrev').onclick = ()=>{ curIdx = (curIdx-1+filtered.length)%filtered.length; updateLB(); };
+document.getElementById('lbNext').onclick = ()=>{ curIdx = (curIdx+1)%filtered.length; updateLB(); };
+lb.addEventListener('click', e=>{ if(e.target===lb){ lb.classList.remove('open'); stopSlideshow(); } });
+document.addEventListener('keydown', e=>{
+  if(!lb.classList.contains('open')) return;
+  if(e.key==='Escape'){ lb.classList.remove('open'); stopSlideshow(); }
+  if(e.key==='ArrowLeft') document.getElementById('lbPrev').click();
+  if(e.key==='ArrowRight') document.getElementById('lbNext').click();
+});
+</script>
+</body>
+</html>
